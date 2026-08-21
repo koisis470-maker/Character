@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>캐릭터 신청서</title>
+<style>
+  body {
+    background-color: #121212;
+    color: #e0e0e0;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+  }
+  .container {
+    width: 100%;
+    max-width: 650px;
+    background: #1e1e1e;
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    position: relative;
+  }
+  
+  /* 비밀번호 수정 버튼 */
+  .mode-toggle-btn {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    background: #059669;
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 0.85rem;
+  }
+
+  .header-text {
+    text-align: center;
+    border-bottom: 1px solid #333;
+    padding-bottom: 20px;
+    margin-bottom: 25px;
+  }
+  .header-text h2 { margin: 0 0 15px 0; color: #fff; font-size: 1.2rem; }
+  
+  .preview-img {
+    max-width: 100%;
+    max-height: 400px;
+    border-radius: 8px;
+    margin: 10px 0;
+    display: none;
+  }
+
+  .youtube-icon-wrapper { margin-top: 15px; text-align: center; }
+  .youtube-link {
+    font-size: 1.8rem; text-decoration: none; cursor: pointer; display: inline-block;
+    transition: transform 0.2s, opacity 0.2s; opacity: 0.4; pointer-events: none;
+  }
+  .youtube-link.active { opacity: 1; pointer-events: auto; }
+  .youtube-link:hover { transform: scale(1.2); }
+
+  .lyrics { color: #aaa; font-size: 0.9rem; line-height: 1.6; font-style: italic; margin-top: 15px; }
+  .section-title { font-weight: bold; margin-top: 20px; margin-bottom: 8px; color: #fff; }
+  
+  input[type="text"], textarea {
+    width: 100%; padding: 10px; background: #2a2a2a; border: 1px solid #444; color: #fff;
+    border-radius: 6px; box-sizing: border-box; font-family: inherit;
+  }
+  textarea { resize: none; overflow-y: hidden; min-height: 60px; line-height: 1.5; }
+  .url-input { background: #222 !important; border-color: #555 !important; font-size: 0.85rem; }
+  
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .card { background: #252525; padding: 12px; border-radius: 6px; border: 1px solid #333; margin-bottom: 10px; }
+
+  .title-bracket-box { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 20px; font-weight: bold; font-size: 1.1rem; color: #fff; }
+  .title-bracket-input {
+    border: none !important; border-bottom: 1px solid #555 !important; border-radius: 0 !important;
+    background: transparent !important; text-align: center; font-weight: bold; color: #fff !important; width: 160px !important; padding: 2px 5px !important;
+  }
+
+  .quote-box { display: flex; align-items: center; justify-content: center; gap: 5px; margin: 10px 0 20px 0; }
+  .quote-mark { font-size: 1.4rem; font-weight: bold; color: #ffeb3b; }
+  .quote-input {
+    border: none !important; border-bottom: 1px solid #555 !important; border-radius: 0 !important;
+    background: transparent !important; text-align: center; font-weight: bold; color: #ffeb3b !important; width: 80% !important;
+  }
+
+  .stat-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .stat-row label { width: 70px; }
+  .stat-btn { background: #333; border: 1px solid #555; color: #fff; padding: 4px 8px; border-radius: 4px; cursor: pointer; }
+  .stat-btn:hover { background: #444; }
+  .stat-display { letter-spacing: 2px; color: #ffca28; }
+  
+  .add-btn { background: #3b82f6; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; margin-top: 10px; }
+  .remove-btn { background: #ef4444; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; float: right; font-size: 0.8rem; }
+
+  /* 기본 상태: 읽기 전용(잠금 상태) */
+  .readonly .url-input,
+  .readonly .add-btn,
+  .readonly .remove-btn,
+  .readonly .stat-btn { display: none !important; }
+
+  .readonly input,
+  .readonly textarea {
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    pointer-events: none !important;
+  }
+</style>
+</head>
+<body>
+
+<div class="container readonly" id="doc-container">
+  <!-- 수정하기 버튼 -->
+  <button type="button" class="mode-toggle-btn" id="lock-btn" onclick="toggleMode()">🔓 수정하기</button>
+
+  <div class="header-text">
+    <h2>#꽥꽥고등학교_입학생_명단</h2>
+    
+    <input type="text" id="img-url-input" class="url-input" placeholder="이미지 URL(링크) 입력" oninput="updateImage()">
+    <div><img id="profile-img" class="preview-img" alt="캐릭터 이미지"></div>
+
+    <div class="lyrics">
+      もう、飲み干せ 飽くまで、果てるまで<br>
+      이제 들이키거라, 끝까지, 다 마실 때까지<br><br>
+      なんせ、この世は寂しがり<br>
+      하여튼 이 세상은 쉬이 외로워하니<br><br>
+      あゝ、 遊び遊ばせて、手の鳴る方へ<br>
+      아, 놀고 또 놀아보자, 손뼉 치는 곳으로<br><br>
+      この世は猿芝居<br>
+      이 세간은 엉터리 연극이로다
+    </div>
+
+    <div class="youtube-icon-wrapper">
+      <input type="text" id="youtube-url-input" class="url-input" placeholder="유튜브 URL 링크 입력" oninput="updateYoutubeLink()">
+      <div style="margin-top: 8px;">
+        <a id="youtube-link-btn" href="#" target="_blank" class="youtube-link" title="유튜브로 이동">💻</a>
+      </div>
+    </div>
+  </div>
+
+  <form>
+    <div class="title-bracket-box">
+      <span>《</span>
+      <input type="text" class="title-bracket-input" value="캐치프레이즈" placeholder="제목">
+      <span>》</span>
+    </div>
+    
+    <div class="quote-box">
+      <span class="quote-mark">"</span>
+      <input type="text" class="quote-input" placeholder="대사를 입력하세요">
+      <span class="quote-mark">"</span>
+    </div>
+
+    <div class="grid-2" style="margin-top: 15px;">
+      <div>
+        <div class="section-title">이름</div>
+        <input type="text">
+      </div>
+      <div>
+        <div class="section-title">성별</div>
+        <input type="text">
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <div class="section-title">나이</div>
+        <input type="text">
+      </div>
+      <div>
+        <div class="section-title">키 / 몸무게</div>
+        <input type="text">
+      </div>
+    </div>
+
+    <div class="section-title">성격</div>
+    <div class="grid-3">
+      <div class="card">
+        <input type="text" placeholder="[성격 키워드 1]" style="margin-bottom: 8px;">
+        <textarea placeholder="(성격 소개)" class="auto-resize"></textarea>
+      </div>
+      <div class="card">
+        <input type="text" placeholder="[성격 키워드 2]" style="margin-bottom: 8px;">
+        <textarea placeholder="(성격 소개)" class="auto-resize"></textarea>
+      </div>
+      <div class="card">
+        <input type="text" placeholder="[성격 키워드 3]" style="margin-bottom: 8px;">
+        <textarea placeholder="(성격 소개)" class="auto-resize"></textarea>
+      </div>
+    </div>
+
+    <div class="section-title">L / H / S</div>
+    <div class="grid-3">
+      <div class="card">
+        <div style="font-weight: bold; margin-bottom: 5px; color: #4ade80;">L (Like)</div>
+        <textarea placeholder="좋아하는 것" class="auto-resize"></textarea>
+      </div>
+      <div class="card">
+        <div style="font-weight: bold; margin-bottom: 5px; color: #f87171;">H (Hate)</div>
+        <textarea placeholder="싫어하는 것" class="auto-resize"></textarea>
+      </div>
+      <div class="card">
+        <div style="font-weight: bold; margin-bottom: 5px; color: #c084fc;">S (Scared)</div>
+        <textarea placeholder="무서워하는 것" class="auto-resize"></textarea>
+      </div>
+    </div>
+
+    <div class="section-title">특징</div>
+    <textarea placeholder="특징 입력" class="auto-resize"></textarea>
+
+    <div class="section-title">스탯 (남은 포인트: <span id="rem-stat" style="color:#ffca28;">19</span>)</div>
+    <div class="card">
+      <div class="stat-row"><label>근력</label><span class="stat-display" id="stat-0">■□□□□□□□□□</span><div><button type="button" class="stat-btn" onclick="changeStat(0, -1)">-</button><button type="button" class="stat-btn" onclick="changeStat(0, 1)">+</button></div></div>
+      <div class="stat-row"><label>민첩</label><span class="stat-display" id="stat-1">■□□□□□□□□□</span><div><button type="button" class="stat-btn" onclick="changeStat(1, -1)">-</button><button type="button" class="stat-btn" onclick="changeStat(1, 1)">+</button></div></div>
+      <div class="stat-row"><label>지력</label><span class="stat-display" id="stat-2">■□□□□□□□□□</span><div><button type="button" class="stat-btn" onclick="changeStat(2, -1)">-</button><button type="button" class="stat-btn" onclick="changeStat(2, 1)">+</button></div></div>
+      <div class="stat-row"><label>행운</label><span class="stat-display" id="stat-3">■□□□□□□□□□</span><div><button type="button" class="stat-btn" onclick="changeStat(3, -1)">-</button><button type="button" class="stat-btn" onclick="changeStat(3, 1)">+</button></div></div>
+      <div class="stat-row"><label>정신</label><span class="stat-display" id="stat-4">■□□□□□□□□□</span><div><button type="button" class="stat-btn" onclick="changeStat(4, -1)">-</button><button type="button" class="stat-btn" onclick="changeStat(4, 1)">+</button></div></div>
+      <div class="stat-row"><label>메카닉</label><span class="stat-display" id="stat-5">■□□□□</span><div><button type="button" class="stat-btn" onclick="changeStat(5, -1)">-</button><button type="button" class="stat-btn" onclick="changeStat(5, 1)">+</button></div></div>
+      <hr style="border-color: #333; margin: 10px 0;">
+      <div>총합 : <span id="total-stat">6</span> / 25</div>
+    </div>
+
+    <div class="section-title">소지품</div>
+    <textarea placeholder="소지품 입력" class="auto-resize"></textarea>
+
+    <div class="section-title">선관</div>
+    <div id="relations-container"></div>
+    <button type="button" class="add-btn" onclick="addRelation()">+ 선관 추가</button>
+
+    <div class="section-title">[ 소중한 추억이 뭐야? ]</div>
+    <textarea placeholder="답변을 입력하세요" class="auto-resize"></textarea>
+
+  </form>
+</div>
+
+<script>
+  // 원하는 수정 비밀번호 설정
+  const SECRET_PASSWORD = '1234';
+  let isEditing = false;
+
+  function toggleMode() {
+    const container = document.getElementById('doc-container');
+    const btn = document.getElementById('lock-btn');
+
+    if (!isEditing) {
+      // 읽기 전용 -> 수정 모드로 변경 시 비밀번호 검증
+      const inputPw = prompt("수정하려면 비밀번호를 입력하세요:");
+      if (inputPw === SECRET_PASSWORD) {
+        isEditing = true;
+        container.classList.remove('readonly');
+        btn.innerText = '🔒 잠그기';
+        btn.style.background = '#4f46e5';
+      } else if (inputPw !== null) {
+        alert("비밀번호가 올바르지 않습니다.");
+      }
+    } else {
+      // 수정 모드 -> 읽기 전용으로 잠금
+      isEditing = false;
+      container.classList.add('readonly');
+      btn.innerText = '🔓 수정하기';
+      btn.style.background = '#059669';
+    }
+  }
+
+  document.addEventListener('input', function (event) {
+    if (event.target.tagName.toLowerCase() === 'textarea') {
+      event.target.style.height = 'auto';
+      event.target.style.height = (event.target.scrollHeight) + 'px';
+    }
+  });
+
+  function updateImage() {
+    const url = document.getElementById('img-url-input').value.trim();
+    const img = document.getElementById('profile-img');
+    if (url) {
+      img.src = url;
+      img.style.display = 'inline-block';
+    } else {
+      img.style.display = 'none';
+    }
+  }
+
+  function updateYoutubeLink() {
+    const url = document.getElementById('youtube-url-input').value.trim();
+    const linkBtn = document.getElementById('youtube-link-btn');
+    if (url) {
+      let formattedUrl = url;
+      if (!/^https?:\/\//i.test(url)) formattedUrl = 'https://' + url;
+      linkBtn.href = formattedUrl;
+      linkBtn.classList.add('active');
+    } else {
+      linkBtn.href = '#';
+      linkBtn.classList.remove('active');
+    }
+  }
+
+  const stats = [1, 1, 1, 1, 1, 1];
+  const MAX_TOTAL = 25;
+  const maxLimits = [10, 10, 10, 10, 10, 5];
+
+  function updateStats() {
+    let total = 0;
+    stats.forEach((val, idx) => {
+      total += val;
+      let maxLen = maxLimits[idx];
+      let filled = '■'.repeat(val);
+      let empty = '□'.repeat(maxLen - val);
+      document.getElementById(`stat-${idx}`).innerText = filled + empty;
+    });
+    document.getElementById('total-stat').innerText = total;
+    document.getElementById('rem-stat').innerText = MAX_TOTAL - total;
+  }
+
+  function changeStat(index, delta) {
+    let currentTotal = stats.reduce((a, b) => a + b, 0);
+    if (delta > 0 && currentTotal < MAX_TOTAL && stats[index] < maxLimits[index]) stats[index]++;
+    else if (delta < 0 && stats[index] > 0) stats[index]--;
+    updateStats();
+  }
+
+  function addRelation() {
+    const container = document.getElementById('relations-container');
+    const div = document.createElement('div');
+    div.className = 'card';
+    div.innerHTML = `
+      <button type="button" class="remove-btn" onclick="this.parentElement.remove()">삭제</button>
+      <input type="text" placeholder="[이름]" style="width: 80%; margin-bottom: 8px;">
+      <textarea placeholder="(선관 설명)" class="auto-resize"></textarea>
+    `;
+    container.appendChild(div);
+  }
+
+  updateStats();
+  addRelation();
+</script>
+
+</body>
+</html>
